@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Uganda University Student Projects DBMS - Navigation Sitemap
+    Defines the flow and structure of all pages/views in the application
+-->
+<sitemap>
+    <meta>
+        <title>Uganda Student Projects DBMS</title>
+        <version>1.0.0</version>
+        <description>Student Income-Generating Projects Management System for Uganda Universities</description>
+    </meta>
+    
+    <navigation>
+        <!-- Entry Point -->
+        <page id="login" class="view.LoginView" entry="true">
+            <name>Login Page</name>
+            <description>User authentication entry point</description>
+            <navigation-options>
+                <option target="admin-dashboard" condition="role==admin">Admin Dashboard</option>
+                <option target="student-dashboard" condition="role==student">Student Dashboard</option>
+                <option target="mentor-dashboard" condition="role==mentor">Mentor Dashboard</option>
+            </navigation-options>
+        </page>
+        
+        <!-- Admin Flow -->
+        <page id="admin-dashboard" class="view.AdminDashboard" role="admin">
+            <name>Admin Dashboard</name>
+            <description>Administrative control panel</description>
+            <tabs>
+                <tab id="overview">
+                    <name>Overview</name>
+                    <description>System statistics and summary</description>
+                </tab>
+                <tab id="students">
+                    <name>Students</name>
+                    <description>View and manage all students</description>
+                    <actions>
+                        <action>View Students List</action>
+                        <action>Refresh Data</action>
+                    </actions>
+                </tab>
+                <tab id="projects">
+                    <name>Projects</name>
+                    <description>View and manage all projects</description>
+                    <actions>
+                        <action>View Projects List</action>
+                        <action>Refresh Data</action>
+                    </actions>
+                </tab>
+                <tab id="mentors">
+                    <name>Mentors</name>
+                    <description>View and manage mentors</description>
+                    <actions>
+                        <action>View Mentors List</action>
+                        <action>Refresh Data</action>
+                    </actions>
+                </tab>
+                <tab id="reports">
+                    <name>Reports</name>
+                    <description>Generate PDF reports</description>
+                    <actions>
+                        <action>Generate System Overview Report</action>
+                        <action>Generate Projects Report</action>
+                    </actions>
+                </tab>
+            </tabs>
+            <navigation-options>
+                <option target="login">Logout</option>
+            </navigation-options>
+        </page>
+        
+        <!-- Student Flow -->
+        <page id="student-dashboard" class="view.StudentDashboard" role="student">
+            <name>Student Dashboard</name>
+            <description>Student control panel for managing own projects</description>
+            <tabs>
+                <tab id="my-projects">
+                    <name>My Projects</name>
+                    <description>View and manage own projects</description>
+                    <actions>
+                        <action>View Projects</action>
+                        <action>Edit Project</action>
+                        <action>Delete Project</action>
+                        <action>Refresh</action>
+                    </actions>
+                </tab>
+                <tab id="add-project">
+                    <name>Add Project</name>
+                    <description>Create new income-generating project</description>
+                    <fields>
+                        <field name="project_name" type="text" required="true">Project Name</field>
+                        <field name="description" type="textarea" required="true">Description</field>
+                        <field name="project_type" type="dropdown" required="true">Project Type</field>
+                        <field name="initial_capital" type="number" required="true">Initial Capital (UGX)</field>
+                    </fields>
+                    <actions>
+                        <action>Create Project</action>
+                    </actions>
+                </tab>
+                <tab id="income-reports">
+                    <name>Income Reports</name>
+                    <description>View and submit income reports</description>
+                    <status>Coming Soon</status>
+                </tab>
+                <tab id="profile">
+                    <name>My Profile</name>
+                    <description>View student profile information</description>
+                    <fields>
+                        <field name="full_name" type="readonly">Full Name</field>
+                        <field name="student_number" type="readonly">Student Number</field>
+                        <field name="email" type="readonly">Email</field>
+                        <field name="university" type="readonly">University</field>
+                        <field name="department" type="readonly">Department</field>
+                        <field name="course" type="readonly">Course</field>
+                        <field name="year_of_study" type="readonly">Year of Study</field>
+                    </fields>
+                </tab>
+            </tabs>
+            <navigation-options>
+                <option target="login">Logout</option>
+            </navigation-options>
+        </page>
+        
+        <!-- Mentor Flow -->
+        <page id="mentor-dashboard" class="view.MentorDashboard" role="mentor">
+            <name>Mentor Dashboard</name>
+            <description>Mentor control panel for guiding students</description>
+            <tabs>
+                <tab id="assigned-projects">
+                    <name>Assigned Projects</name>
+                    <description>View and mentor assigned student projects</description>
+                    <status>Coming Soon</status>
+                </tab>
+                <tab id="profile">
+                    <name>My Profile</name>
+                    <description>View mentor profile information</description>
+                    <fields>
+                        <field name="full_name" type="readonly">Full Name</field>
+                        <field name="email" type="readonly">Email</field>
+                        <field name="specialization" type="readonly">Specialization</field>
+                        <field name="organization" type="readonly">Organization</field>
+                        <field name="phone" type="readonly">Phone Number</field>
+                        <field name="active_projects_count" type="readonly">Active Projects</field>
+                    </fields>
+                </tab>
+            </tabs>
+            <navigation-options>
+                <option target="login">Logout</option>
+            </navigation-options>
+        </page>
+    </navigation>
+    
+    <!-- Database Entities -->
+    <entities>
+        <entity name="User" table="users">
+            <description>System users with authentication</description>
+            <fields>
+                <field>user_id (PK)</field>
+                <field>username</field>
+                <field>email</field>
+                <field>password_hash (SHA-256 + Base64)</field>
+                <field>full_name</field>
+                <field>role (admin/student/mentor)</field>
+                <field>is_active</field>
+                <field>created_at</field>
+            </fields>
+        </entity>
+        
+        <entity name="Student" table="students">
+            <description>Student information linked to users</description>
+            <fields>
+                <field>student_id (PK)</field>
+                <field>user_id (FK → users)</field>
+                <field>student_number</field>
+                <field>full_name</field>
+                <field>email</field>
+                <field>university</field>
+                <field>department</field>
+                <field>course</field>
+                <field>year_of_study</field>
+                <field>phone_number</field>
+                <field>registered_at</field>
+            </fields>
+        </entity>
+        
+        <entity name="Project" table="projects">
+            <description>Student income-generating projects</description>
+            <fields>
+                <field>project_id (PK)</field>
+                <field>student_id (FK → students)</field>
+                <field>project_name</field>
+                <field>description</field>
+                <field>project_type</field>
+                <field>initial_capital</field>
+                <field>current_revenue</field>
+                <field>status (planning/active/paused/completed/discontinued)</field>
+                <field>start_date</field>
+                <field>last_updated</field>
+                <field>mentor_id (FK → mentors, nullable)</field>
+            </fields>
+        </entity>
+        
+        <entity name="Mentor" table="mentors">
+            <description>Mentors guiding student projects</description>
+            <fields>
+                <field>mentor_id (PK)</field>
+                <field>user_id (FK → users)</field>
+                <field>full_name</field>
+                <field>email</field>
+                <field>specialization</field>
+                <field>organization</field>
+                <field>phone_number</field>
+                <field>active_projects_count</field>
+                <field>registered_at</field>
+            </fields>
+        </entity>
+        
+        <entity name="IncomeReport" table="income_reports">
+            <description>Periodic financial reports for projects</description>
+            <fields>
+                <field>report_id (PK)</field>
+                <field>project_id (FK → projects)</field>
+                <field>report_period</field>
+                <field>total_revenue</field>
+                <field>total_expenses</field>
+                <field>net_income (computed)</field>
+                <field>notes</field>
+                <field>report_date</field>
+                <field>is_verified</field>
+                <field>verified_by (FK → users, nullable)</field>
+            </fields>
+        </entity>
+    </entities>
+    
+    <!-- Report Types -->
+    <reports>
+        <report id="system-overview" generator="report.ReportGenerator.generateSystemOverviewReport()">
+            <name>System Overview Report</name>
+            <description>Complete system statistics and student listing</description>
+            <format>PDF</format>
+        </report>
+        
+        <report id="projects-report" generator="report.ReportGenerator.generateProjectsReport()">
+            <name>Projects Report</name>
+            <description>All projects with revenue summary</description>
+            <format>PDF</format>
+        </report>
+        
+        <report id="student-report" generator="report.ReportGenerator.generateStudentReport(studentId)">
+            <name>Student Report</name>
+            <description>Individual student project summary</description>
+            <format>PDF</format>
+            <parameters>
+                <parameter name="studentId" type="int">Student ID</parameter>
+            </parameters>
+        </report>
+    </reports>
+</sitemap>
