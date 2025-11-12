@@ -4,6 +4,8 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.List;
+import sims.dao.CertificateDAO;
+import sims.model.Certificate;
 
 /**
  * Certificate Management Panel for Admin Dashboard
@@ -97,120 +99,74 @@ public class CertificateManagementPanel extends JPanel {
     }
     
     private void loadCertificates() {
+        // --- Refactored to use CertificateDAO ---
+        // Purpose: Load all certificates from the database and display them in the table.
+        // Safety: Uses prepared statements via CertificateDAO.
+        // Query Ref: 'SELECT * FROM Certificates' in queries.sql.
+
         try {
-            // Clear existing data
             tableModel.setRowCount(0);
-            
-            // Load certificates from database
             CertificateDAO certificateDAO = new CertificateDAO();
             List<Certificate> certificates = certificateDAO.getAllCertificates();
-            
             for (Certificate certificate : certificates) {
-                // Get student name (simplified - in real implementation, you'd join with users table)
-                String studentName = "Student " + certificate.getStudentId();
-                
                 Object[] row = {
                     certificate.getCertificateId(),
-                    studentName,
-                    certificate.getCertificateName(),
-                    certificate.getCertificateType().toString().replace("_", " "),
-                    certificate.getIssuedDate().toString().substring(0, 10),
-                    certificate.isDownloaded() ? "Yes" : "No"
+                    certificate.getUserId(), // In a real app, you'd join to get user's name
+                    certificate.getEventId(), // In a real app, you'd join to get event's name
+                    certificate.getIssueDate(),
+                    certificate.getFilePath()
                 };
                 tableModel.addRow(row);
             }
-            
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error loading certificates: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-    
+
     private void showGenerateCertificateDialog() {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Generate Certificate", true);
-        dialog.setSize(400, 250);
-        dialog.setLocationRelativeTo(this);
-        
-        JPanel panel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
-        
-        // Student ID
-        gbc.gridx = 0; gbc.gridy = 0;
-        panel.add(new JLabel("Student ID:"), gbc);
-        gbc.gridx = 1; gbc.gridy = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-        JTextField txtStudentId = new JTextField(10);
-        panel.add(txtStudentId, gbc);
-        
-        // Certificate Name
-        gbc.gridx = 0; gbc.gridy = 1;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.weightx = 0;
-        panel.add(new JLabel("Certificate Name:"), gbc);
-        gbc.gridx = 1; gbc.gridy = 1;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-        JTextField txtCertificateName = new JTextField(20);
-        panel.add(txtCertificateName, gbc);
-        
-        // Certificate Type
-        gbc.gridx = 0; gbc.gridy = 2;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.weightx = 0;
-        panel.add(new JLabel("Certificate Type:"), gbc);
-        gbc.gridx = 1; gbc.gridy = 2;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-        JComboBox<String> cmbType = new JComboBox<>(new String[]{"Completion", "Achievement", "Participation"});
-        panel.add(cmbType, gbc);
-        
-        // Buttons
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.anchor = GridBagConstraints.CENTER;
-        JPanel buttonPanel = new JPanel(new FlowLayout());
-        
-        JButton btnGenerate = new JButton("Generate");
-        btnGenerate.setBackground(new Color(40, 167, 69));
-        btnGenerate.setForeground(Color.WHITE);
-        btnGenerate.addActionListener(e -> {
+        // --- Refactored to use CertificateDAO ---
+        // Purpose: Show a dialog to generate a new certificate and save it to the database.
+        // Safety: Uses prepared statements via CertificateDAO.
+        // Query Ref: 'INSERT INTO Certificates' in queries.sql.
+
+        JTextField userIdField = new JTextField(10);
+        JTextField eventIdField = new JTextField(10);
+        JTextField filePathField = new JTextField(10);
+
+        JPanel panel = new JPanel(new GridLayout(0, 1));
+        panel.add(new JLabel("User ID:"));
+        panel.add(userIdField);
+        panel.add(new JLabel("Event ID:"));
+        panel.add(eventIdField);
+        panel.add(new JLabel("File Path:"));
+        panel.add(filePathField);
+
+        int result = JOptionPane.showConfirmDialog(null, panel, "Generate Certificate",
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+        if (result == JOptionPane.OK_OPTION) {
             try {
-                int studentId = Integer.parseInt(txtStudentId.getText().trim());
-                String certificateName = txtCertificateName.getText().trim();
-                
-                if (certificateName.isEmpty()) {
-                    JOptionPane.showMessageDialog(dialog, "Please enter a certificate name", "Validation Error", JOptionPane.WARNING_MESSAGE);
+                int userId = Integer.parseInt(userIdField.getText());
+                int eventId = Integer.parseInt(eventIdField.getText());
+                String filePath = filePathField.getText();
+
+                if (filePath.trim().isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "File path cannot be empty.", "Validation Error", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
-                
+
                 CertificateDAO certificateDAO = new CertificateDAO();
-                Certificate certificate = new Certificate(studentId, certificateName, 
-                    Certificate.CertificateType.fromString(cmbType.getSelectedItem().toString()));
-                
+                Certificate certificate = new Certificate(userId, eventId, new java.sql.Date(System.currentTimeMillis()), filePath);
+
                 if (certificateDAO.createCertificate(certificate)) {
-                    JOptionPane.showMessageDialog(dialog, "Certificate generated successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
-                    dialog.dispose();
+                    JOptionPane.showMessageDialog(this, "Certificate generated successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
                     loadCertificates();
                 } else {
-                    JOptionPane.showMessageDialog(dialog, "Failed to generate certificate", "Error", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Failed to generate certificate.", "Error", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "Please enter a valid student ID", "Invalid Input", JOptionPane.WARNING_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialog, "Error generating certificate: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Invalid User ID or Event ID.", "Input Error", JOptionPane.ERROR_MESSAGE);
             }
-        });
-        
-        JButton btnCancel = new JButton("Cancel");
-        btnCancel.addActionListener(e -> dialog.dispose());
-        
-        buttonPanel.add(btnGenerate);
-        buttonPanel.add(btnCancel);
-        panel.add(buttonPanel, gbc);
-        
-        dialog.add(panel);
-        dialog.setVisible(true);
+        }
     }
 }

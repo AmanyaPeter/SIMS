@@ -1,14 +1,10 @@
-import client.Client;
 import javax.swing.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.HashMap;
-import java.util.Map;
-
-public class LOGIN extends JFrame {
-     private static final Logger logger = Logger.getLogger(LOGIN.class.getName());
-    
-    //private static final logger = Logger.getLogger(LOGIN.class.getName());
+import sims.dao.UserDAO;
+import sims.model.User;
+import sims.util.PasswordUtils;
+import sims.util.Validator;
 
     
     public LOGIN() {
@@ -164,66 +160,57 @@ public class LOGIN extends JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_txtEmailActionPerformed
 
-    private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
-        // Validate input fields
-        if(txtEmail.getText().trim().isEmpty()){
-           JOptionPane.showMessageDialog(this, "Please enter your username/email", "Validation Error", JOptionPane.WARNING_MESSAGE);
-           txtEmail.requestFocus();
-           return;
+    private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {
+        // --- Refactored for DAO-based authentication ---
+        // Purpose: Authenticate user against the database using UserDAO.
+        // Safety: Uses prepared statements via UserDAO to prevent SQL injection.
+        // Query Ref: 'Get User by Username (login)' in queries.sql.
+
+        String username = txtEmail.getText();
+        String password = new String(txtPassword.getPassword());
+
+        // 1. Input Validation
+        if (Validator.isNullOrEmpty(username)) {
+            JOptionPane.showMessageDialog(this, "Please enter your username.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            txtEmail.requestFocus();
+            return;
         }
-        if(txtPassword.getPassword().length == 0){
-           JOptionPane.showMessageDialog(this, "Please enter your password", "Validation Error", JOptionPane.WARNING_MESSAGE);
-           txtPassword.requestFocus();
-        try {
-            String email = txtEmail.getText().trim();
-            String password = new String(txtPassword.getPassword());
-            
-            if (email.isEmpty() || password.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please fill in all fields", "Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            
-            // Create a client and connect to server
-            Client client = new Client();
-            
-            // Prepare login request
-            Map<String, String> request = new HashMap<>();
-            request.put("action", "login");
-            request.put("email", email);
-            request.put("password", password);
-            
-            // Send request to server
-            Map<String, Object> response = (Map<String, Object>) client.sendRequest(request);
-            
-            // Process response
-            if (response != null && (boolean) response.get("success")) {
-                JOptionPane.showMessageDialog(this, "Login successful!");
-                // TODO: Proceed to main application
-                // Example: new MainDashboard().setVisible(true);
-                this.dispose(); // Close login window
-                    adminDash.setVisible(true);
-                    adminDash.setTitle("Admin Dashboard - SIMS2");
-                    adminDash.setLocationRelativeTo(null);
-                } else {
-                    StudentDashboard studentDash = new StudentDashboard();
-                    studentDash.setVisible(true);
-                    studentDash.setTitle("Student Dashboard - SIMS2");
-                    studentDash.setLocationRelativeTo(null);
-                }
-                
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Invalid username/email or password. Please try again.", 
-                    "Authentication Failed", JOptionPane.ERROR_MESSAGE);
-                txtPassword.setText("");
-                txtPassword.requestFocus();
-            }
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Login error", e);
-            JOptionPane.showMessageDialog(this, "An error occurred during login. Please try again.", 
-                "Error", JOptionPane.ERROR_MESSAGE);
+
+        if (Validator.isNullOrEmpty(password)) {
+            JOptionPane.showMessageDialog(this, "Please enter your password.", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            txtPassword.requestFocus();
+            return;
         }
-    }//GEN-LAST:event_btnLoginActionPerformed
+
+        // 2. Database Authentication via DAO
+        UserDAO userDAO = new UserDAO();
+        User user = userDAO.getUserByUsername(username);
+
+        if (user != null && PasswordUtils.verifyPassword(password, user.getPasswordHash())) {
+            // 3. Handle Successful Login
+            JOptionPane.showMessageDialog(this, "Login successful!", "Success", JOptionPane.INFORMATION_MESSAGE);
+
+            // Open the appropriate dashboard based on user role
+            if (user.getRoleId() == 1) { // Assuming 1 is Admin
+                AdminDashboard adminDash = new AdminDashboard();
+                adminDash.setVisible(true);
+                adminDash.setTitle("Admin Dashboard - SIMS");
+                adminDash.setLocationRelativeTo(null);
+            } else { // Assuming others are Students for now
+                StudentDashboard studentDash = new StudentDashboard();
+                studentDash.setVisible(true);
+                studentDash.setTitle("Student Dashboard - SIMS");
+                studentDash.setLocationRelativeTo(null);
+            }
+            this.dispose(); // Close the login window
+
+        } else {
+            // 4. Handle Failed Login
+            JOptionPane.showMessageDialog(this, "Invalid username or password.", "Authentication Failed", JOptionPane.ERROR_MESSAGE);
+            txtPassword.setText("");
+            txtPassword.requestFocus();
+        }
+    }
     private void btnSignUpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSignUpActionPerformed
         // TODO add your handling code here:
         SignupPage Sign = new SignupPage();
