@@ -1,5 +1,9 @@
 
 import javax.swing.JOptionPane;
+import sims.dao.UserDAO;
+import sims.model.User;
+import sims.util.Validator;
+
 public class SignupPage extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(SignupPage.class.getName());
@@ -182,100 +186,63 @@ public class SignupPage extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_txtNameActionPerformed
 
-    private void btnSignUpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSignUpActionPerformed
-        // TODO add your handling code here:
-          // Validate input fields
-        if (txtName.getText().trim().isEmpty() || txtName.getText().equals("Full Names")) {
-            JOptionPane.showMessageDialog(this, "Please enter your full name", "Validation Error", JOptionPane.WARNING_MESSAGE);
-            txtName.requestFocus();
+    private void btnSignUpActionPerformed(java.awt.event.ActionEvent evt) {
+        // --- Refactored for DAO-based registration ---
+        // Purpose: Register a new user in the database using UserDAO.
+        // Safety: Uses prepared statements via UserDAO to prevent SQL injection.
+        // Query Ref: 'Insert User' in queries.sql.
+
+        String fullName = txtName.getText();
+        String email = txtEmail.getText();
+        String password = new String(txtPassword.getPassword());
+        int roleId = jComboBox1.getSelectedIndex() + 1; // Assuming 1-based index for roles
+
+        // 1. Input Validation
+        if (Validator.isNullOrEmpty(fullName) || Validator.isNullOrEmpty(email) || Validator.isNullOrEmpty(password)) {
+            JOptionPane.showMessageDialog(this, "Please fill in all fields.", "Validation Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
-        if (txtEmail.getText().trim().isEmpty() || txtEmail.getText().equals("Email Adress")) {
-            JOptionPane.showMessageDialog(this, "Please enter your email address", "Validation Error", JOptionPane.WARNING_MESSAGE);
+
+        if (!Validator.isValidEmail(email)) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid email address.", "Validation Error", JOptionPane.WARNING_MESSAGE);
             txtEmail.requestFocus();
             return;
         }
-        
-        if (txtPassword.getText().trim().isEmpty() || txtPassword.getText().equals("Password")) {
-            JOptionPane.showMessageDialog(this, "Please enter your password", "Validation Error", JOptionPane.WARNING_MESSAGE);
+
+        if (!Validator.isValidPassword(password, 8)) {
+            JOptionPane.showMessageDialog(this, "Password must be at least 8 characters long.", "Validation Error", JOptionPane.WARNING_MESSAGE);
             txtPassword.requestFocus();
             return;
         }
-        
+
         if (!checkbox1.getState()) {
-            JOptionPane.showMessageDialog(this, "Please agree to the terms and conditions", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "You must agree to the terms and conditions.", "Validation Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
-        // Validate email format
-        String email = txtEmail.getText().trim();
-        if (!email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            JOptionPane.showMessageDialog(this, "Please enter a valid email address", "Validation Error", JOptionPane.WARNING_MESSAGE);
-            txtEmail.requestFocus();
+
+        // 2. Database Registration via DAO
+        UserDAO userDAO = new UserDAO();
+
+        // Check if user already exists
+        if (userDAO.getUserByUsername(email) != null) {
+            JOptionPane.showMessageDialog(this, "A user with this email already exists.", "Registration Failed", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        
-        // Validate password length
-        String password = txtPassword.getText();
-        PasswordUtils.PasswordValidationResult validation = PasswordUtils.validatePassword(password);
-        if (!validation.isValid()) {
-            JOptionPane.showMessageDialog(this, validation.getMessage(), "Password Validation Error", JOptionPane.WARNING_MESSAGE);
-            txtPassword.requestFocus();
-            return;
+
+        // Create new user
+        User newUser = new User(email, password, email, roleId);
+        if (userDAO.createUser(newUser)) {
+            JOptionPane.showMessageDialog(this, "Registration successful! You can now log in.", "Success", JOptionPane.INFORMATION_MESSAGE);
+
+            // Open the login window
+            LOGIN login = new LOGIN();
+            login.setVisible(true);
+            login.setLocationRelativeTo(null);
+            this.dispose(); // Close the signup window
+        } else {
+            JOptionPane.showMessageDialog(this, "An error occurred during registration.", "Registration Failed", JOptionPane.ERROR_MESSAGE);
         }
-        
-        // Test database connection
-        if (!DatabaseConnection.testConnection()) {
-            JOptionPane.showMessageDialog(this, "Database connection failed. Please check your database configuration.", 
-                "Connection Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        
-        try {
-            String fullName = txtName.getText().trim();
-            String username = email; // Use email as username for simplicity
-            String userType = jComboBox1.getSelectedItem().toString().toLowerCase();
-            
-            UserDAO userDAO = new UserDAO();
-            
-            // Check if email already exists
-            if (userDAO.emailExists(email)) {
-                JOptionPane.showMessageDialog(this, "An account with this email already exists. Please use a different email or try logging in.", 
-                    "Account Exists", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            
-            // Create user with plain text password
-            User newUser = new User(username, email, password, fullName, User.UserType.fromString(userType));
-            
-            if (userDAO.createUser(newUser)) {
-                JOptionPane.showMessageDialog(this, "Account created successfully! You can now log in.", 
-                    "Success", JOptionPane.INFORMATION_MESSAGE);
-                
-                // Clear form
-                txtName.setText("Full Names");
-                txtEmail.setText("Email Adress");
-                txtPassword.setText("Password");
-                checkbox1.setState(false);
-                jComboBox1.setSelectedIndex(0);
-                
-                // Go back to login
-                LOGIN login = new LOGIN();
-                login.setVisible(true);
-                login.setTitle("Login - SIMS2");
-                login.setLocationRelativeTo(null);
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to create account. Please try again.", 
-                    "Error", JOptionPane.ERROR_MESSAGE);
-            }
-            
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "An error occurred during registration. Please try again.", 
-                "Error", JOptionPane.ERROR_MESSAGE);
-        }
-    }//GEN-LAST:event_btnSignUpActionPerformed
+    }
 
     private void txtPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPasswordActionPerformed
         // TODO add your handling code here:

@@ -1,3 +1,5 @@
+package sims.util;
+
 import java.sql.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -102,6 +104,30 @@ public class DatabaseConnection {
             logger.log(Level.SEVERE, "Database connection test failed", e);
             return false
                     ;
+        }
+    }
+
+    /**
+     * Closes the given ResultSet, PreparedStatement, and Connection.
+     * @param rs The ResultSet to close.
+     * @param ps The PreparedStatement to close.
+     * @param conn The Connection to close.
+     */
+    public static void close(ResultSet rs, PreparedStatement ps, Connection conn) {
+        try {
+            if (rs != null) rs.close();
+        } catch (SQLException e) {
+            logger.log(Level.SEVERE, "Error closing ResultSet", e);
+        }
+        try {
+            if (ps != null) ps.close();
+        } catch (SQLException e) {
+            logger.log(Level.SEVERE, "Error closing PreparedStatement", e);
+        }
+        try {
+            if (conn != null) conn.close();
+        } catch (SQLException e) {
+            logger.log(Level.SEVERE, "Error closing Connection", e);
         }
     }
 }
